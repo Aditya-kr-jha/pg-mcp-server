@@ -1,0 +1,116 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Production Docker Compose — PG-MCP Server
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# Usage:
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Requires a populated .env file at the project root (see app/.env for keys).
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: pgmcp-prod-postgres
+    environment:
+      POSTGRES_USER: ${PG_USER:-pgmcp}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-pgmcp_password}
+      POSTGRES_DB: ${PG_DATABASE:-pgmcp_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/seed_db.sql:/docker-entrypoint-initdb.d/seed_db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-pgmcp} -d ${PG_DATABASE:-pgmcp_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - pgmcp-network
+
+  # ── Redis ───────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: pgmcp-prod-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - pgmcp-network
+
+  # ── MCP Server ──────────────────────────────────────────────────────────────
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pgmcp-prod-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - ./app/.env
+    environment:
+      # Override host defaults so the app connects to Docker service names
+      PG_HOST: postgres
+      PG_PORT: 5432
+      REDIS_URL: redis://redis:6379/0
+      HOST: 0.0.0.0
+      PORT: 8000
+    ports:
+      - "8000:8000"
+    restart: on-failure:5
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - pgmcp-network
+
+# ── Volumes ─────────────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:
+
+# ── Networks ────────────────────────────────────────────────────────────────
+networks:
+  pgmcp-network:
+    driver: bridge

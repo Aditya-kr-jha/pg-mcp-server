@@ -1,30 +1,44 @@
+[tool.poetry]
+package-mode = false
+
 [project]
 name = "pg-mcp-server"
 version = "0.1.0"
-description = ""
+description = "MCP server for safe PostgreSQL access by AI assistants"
 authors = [
-    {name = "Your Name",email = "you@example.com"}
-]
-readme = "README.md"
-requires-python = ">=3.13"
-dependencies = [
-    "uvicorn[standard] (>=0.40.0,<0.41.0)",
-    "fastapi[standard] (>=0.128.4,<0.129.0)",
-    "openai (>=2.17.0,<3.0.0)",
-    "chromadb (>=1.4.1,<2.0.0)",
-    "pgvector (>=0.4.2,<0.5.0)",
-    "alembic (>=1.18.3,<2.0.0)",
-    "asyncpg (>=0.31.0,<0.32.0)",
-    "sqlmodel (>=0.0.32,<0.0.33)",
-    "pydantic-settings (>=2.12.0,<3.0.0)",
-    "python-dotenv (>=1.2.1,<2.0.0)",
-    "pyjwt (>=2.11.0,<3.0.0)",
-    "passlib (>=1.7.4,<2.0.0)",
-    "bcrypt (>=5.0.0,<6.0.0)",
-    "psycopg[binary] (>=3.3.2,<4.0.0)",
-    "black (>=26.1.0,<27.0.0)"
+    {name = "Your Name", email = "you@example.com"}
 ]
 
+requires-python = ">=3.13"
+dependencies = [
+    # Core
+    "mcp[cli]>=1.0.0",
+    "fastapi[standard]",
+    "sse-starlette>=2.0.0",
+    "asyncpg",
+    "sqlalchemy[asyncio]>=2.0.0",
+    # LLM
+    "langchain>=0.3.0",
+    "langchain-openai>=0.2.0",
+    "langchain-community>=0.3.0",
+    "openai>=1.0.0",
+    # Caching
+    "redis[hiredis]>=5.0.0",
+    # Config & Security
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "python-jose[cryptography]>=3.3.0",
+    "python-dotenv>=1.0.0",
+    "pyjwt>=2.0.0",
+    "passlib>=1.7.4",
+    "bcrypt>=4.0.0",
+    # Database extras
+    "chromadb>=0.4.0",
+    "pgvector>=0.2.0",
+    "alembic>=1.10.0",
+    "sqlmodel>=0.0.14",
+    "psycopg[binary]>=3.1.0",
+]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
@@ -32,5 +46,9 @@ build-backend = "poetry.core.masonry.api"
 
 [dependency-groups]
 dev = [
-    "black (>=26.1.0,<27.0.0)"
+    "pytest (>=8.0.0)",
+    "pytest-asyncio (>=0.23.0)",
+    "ruff (>=0.4.0)",
+    "mypy (>=1.10.0)",
+    "black (>=26.1.0,<27.0.0)",
 ]
